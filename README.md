@@ -34,7 +34,7 @@ docker compose logs -f watchdog
 curl http://localhost:8080/api/incidents
 ```
 
-The watchdog requires two consecutive failures, waits for its cooldown before another recovery, restarts only `demo-app`, and records the incident. Docker socket access is given only to the private watchdog/ChaosLab containers; the browser and API have no Docker socket access. For a production deployment, replace direct socket access with a dedicated least-privilege recovery API/proxy and separate host.
+The watchdog requires two consecutive failures, waits for its cooldown before another recovery, restarts only `demo-app`, verifies that recovery, and records the incident. Docker socket access is given only to the private watchdog/ChaosLab containers; the browser and API have no Docker socket access. For a production deployment, replace direct socket access with a dedicated least-privilege recovery API/proxy and separate host. Follow the detailed [demo runbook](docs/DEMO.md) before recording screenshots or a video.
 
 ## Testing
 
@@ -48,7 +48,7 @@ pytest -q
 
 ## CI/CD configuration
 
-Set `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as GitHub Actions repository secrets. Pushes and PRs run unit/build checks and security scans. A push to `master` builds and publishes the API with the immutable Git commit SHA tag. The deploy workflow is intentionally left without a host credential: add a protected environment and SSH/SSM deployment after provisioning EC2; do not store EC2 keys in the repository.
+Set `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as GitHub Actions repository secrets. Pushes and PRs run unit/build checks and security scans. A push to `main` builds and publishes the API with the immutable Git commit SHA tag. The deploy workflow is intentionally left without a host credential: add a protected environment and SSH/SSM deployment after provisioning EC2; do not store EC2 keys in the repository.
 
 Findings that fail the pipeline: any Gitleaks secret, any HIGH/CRITICAL Trivy dependency/image finding, Bandit medium/high findings, and pip-audit vulnerabilities.
 
