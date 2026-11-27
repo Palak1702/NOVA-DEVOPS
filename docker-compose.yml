@@ -18,9 +18,12 @@ services:
     networks: [internal]
 
   api:
+    image: nova-api:${NOVA_API_TAG:-local}
     build: ./backend
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nova:change-me-locally@postgres:5432/nova}
+      # Used only by the documented rollback demonstration. Keep false in normal use.
+      NOVA_FAIL_HEALTH: ${NOVA_FAIL_HEALTH:-false}
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
