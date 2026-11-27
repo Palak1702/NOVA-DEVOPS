@@ -1,0 +1,12 @@
+.env
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.venv/
+.coverage
+node_modules/
+dist/
+.terraform/
+*.tfstate*
+data/
+backend/nova.db

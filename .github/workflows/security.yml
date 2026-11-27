@@ -1,0 +1,13 @@
+name: Security
+on: [push, pull_request]
+permissions: {contents: read, security-events: write}
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: zricethezav/gitleaks-action@v2
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: {scan-type: fs, scan-ref: ., severity: HIGH,CRITICAL, exit-code: '1'}
+      - run: pip install bandit pip-audit -r backend/requirements.txt
+      - run: bandit -r backend/app -ll && pip-audit -r backend/requirements.txt
