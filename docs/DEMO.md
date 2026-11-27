@@ -19,11 +19,11 @@ Open `http://localhost:8080` and capture the Overview and Deployments tabs.
 The target is the isolated `nova-demo-app-1` container. Do not substitute another container name.
 
 ```bash
-docker stop nova-demo-app-1
+make chaos
 docker compose logs -f watchdog
 ```
 
-With the default configuration, the watchdog observes two failed checks at 10-second intervals, then restarts only the allowlisted demo container. It verifies health before resolving the incident.
+The private ChaosLab runner creates a `running` experiment record, stops only `nova-demo-app-1`, and waits up to 120 seconds for the watchdog. This budget covers the watchdog cooldown, two failed checks at 10-second intervals, restart time, and health-check warm-up. ChaosLab then records the experiment as `recovered` or `failed`.
 
 In a second terminal, verify the outcome:
 
