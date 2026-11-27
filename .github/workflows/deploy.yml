@@ -1,6 +1,6 @@
 name: Build and deploy
 on:
-  push: {branches: [master]}
+  push: {branches: [main]}
 permissions: {contents: read}
 jobs:
   build:
