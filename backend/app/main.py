@@ -106,8 +106,25 @@ def create_experiment(payload: dict, db: Session = Depends(get_db)):
     allowed = {"stop_demo", "cpu_stress", "network_latency", "database_disconnect"}
     kind = payload.get("failure_type")
     if kind not in allowed: raise HTTPException(422, "unsupported or unsafe experiment")
-    experiment = Experiment(failure_type=kind, target="demo-app", status="queued", detail="Awaiting isolated ChaosLab runner")
+    source = payload.get("source")
+    status = "running" if source == "chaoslab" and kind == "stop_demo" else "queued"
+    detail = "ChaosLab container-crash experiment is running." if status == "running" else "Experiment is queued; only the container-crash runner is implemented."
+    experiment = Experiment(failure_type=kind, target="demo-app", status=status, detail=detail)
     db.add(experiment); db.commit(); db.refresh(experiment); return experiment_view(experiment)
+
+@app.post("/api/experiments/{experiment_id}/complete")
+def complete_experiment(experiment_id: str, payload: dict, db: Session = Depends(get_db)):
+    experiment = db.get(Experiment, experiment_id)
+    if not experiment:
+        raise HTTPException(404, "experiment not found")
+    status = payload.get("status")
+    if status not in {"recovered", "failed"}:
+        raise HTTPException(422, "invalid experiment completion status")
+    experiment.status = status
+    experiment.completed_at = datetime.now(timezone.utc)
+    experiment.detail = str(payload.get("detail", experiment.detail))
+    db.commit(); db.refresh(experiment)
+    return experiment_view(experiment)
 
 def incident_view(i):
     return {"id": str(i.id), "service": i.service, "failure_type": i.failure_type, "status": i.status, "detected_at": i.detected_at, "recovered_at": i.recovered_at, "attempts": i.attempts, "recovery_duration_ms": i.recovery_duration_ms, "detail": i.detail}
