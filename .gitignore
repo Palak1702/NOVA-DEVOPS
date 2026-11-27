@@ -10,3 +10,4 @@ dist/
 *.tfstate*
 data/
 backend/nova.db
+.nova/
