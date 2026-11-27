@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import os
 import time
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +41,8 @@ async def metrics(request, call_next):
 
 @app.get("/health")
 def health():
+    if os.getenv("NOVA_FAIL_HEALTH", "false").lower() == "true":
+        raise HTTPException(503, "Health-check failure injected for rollback validation")
     return {"status": "healthy", "uptime_seconds": int(time.time() - STARTED)}
 
 @app.get("/metrics")
