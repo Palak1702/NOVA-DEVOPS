@@ -36,6 +36,10 @@ curl http://localhost:8080/api/incidents
 
 The watchdog requires two consecutive failures, waits for its cooldown before another recovery, restarts only `demo-app`, verifies that recovery, and records the incident. Docker socket access is given only to the private watchdog/ChaosLab containers; the browser and API have no Docker socket access. For a production deployment, replace direct socket access with a dedicated least-privilege recovery API/proxy and separate host. Follow the detailed [demo runbook](docs/DEMO.md) before recording screenshots or a video.
 
+## Local versioned deployment and rollback
+
+The API can be rebuilt as a local versioned image, health-checked, and automatically rolled back to the last verified version. This is intentionally a local Compose demonstration, not a production release system. See the [rollback runbook](docs/ROLLBACK.md).
+
 ## Testing
 
 ```bash
