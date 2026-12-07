@@ -269,7 +269,3 @@ NOVA is a working local portfolio platform designed to make reliability engineer
 - Grafana exposes real API, incident, recovery, deployment, and experiment telemetry. Container CPU, memory, and restart metrics require an additional exporter such as cAdvisor.
 - Terraform is a reviewable baseline only. It does not run from the NOVA UI, and it must be reviewed before any manual cloud apply.
 - Authentication, multi-user roles, public HTTPS, and an external alerting provider are future enhancements; do not expose the local dashboard publicly without adding them.
-
-## 📌 Resume description
-
-> Built NOVA, a Docker Compose–based self-healing DevOps platform using React, FastAPI, PostgreSQL, Prometheus, Grafana, Terraform, and GitHub Actions. Implemented policy-limited automated recovery, bounded chaos testing, health-verified versioned deployments, and automatic rollback with auditable operational evidence.
