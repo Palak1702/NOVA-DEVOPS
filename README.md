@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/nova-logo.svg" width="520" alt="NOVA — Reliability Control Plane"/>
+
 # NOVA
 
 ### Cloud-native self-healing DevOps & reliability platform
@@ -91,6 +93,20 @@ flowchart LR
 - Inspect incident, experiment, deployment, and rollback records in NOVA.
 - View API health, request traffic, latency percentiles, and recovery evidence in Grafana.
 - Run a good release followed by an intentionally unhealthy release to demonstrate automatic rollback.
+
+## 🖼️ A look inside
+
+<div align="center">
+
+<img src="docs/assets/nova-dashboard-preview.svg" width="100%" alt="NOVA command center Terraform view"/>
+
+<br/><br/>
+
+<img src="docs/assets/nova-grafana-preview.svg" width="100%" alt="NOVA Grafana reliability dashboard with availability, errors, latency, and recovery metrics"/>
+
+</div>
+
+<sub>These project visual previews represent NOVA's local command center and provisioned Grafana dashboard. Replace them with live screenshots after starting the complete Compose stack for your final portfolio submission.</sub>
 
 ## 🧩 How it works
 
