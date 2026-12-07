@@ -7,7 +7,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: zricethezav/gitleaks-action@v2
-      - uses: aquasecurity/trivy-action@v0.28.0
+      - uses: aquasecurity/trivy-action@v0.33.1
         with: {scan-type: fs, scan-ref: ., severity: HIGH,CRITICAL, exit-code: '1'}
       - run: pip install bandit pip-audit -r backend/requirements.txt
       - run: bandit -r backend/app -ll && pip-audit -r backend/requirements.txt
