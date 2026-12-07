@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/nova-logo.svg" width="520" alt="NOVA — Reliability Control Plane"/>
+<img src="https://raw.githubusercontent.com/Palak1702/NOVA-DEVOPS/main/docs/assets/nova-logo.svg" width="520" alt="NOVA — Reliability Control Plane"/>
 
 # NOVA
 
