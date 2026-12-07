@@ -1,2 +1,7 @@
-output "public_ip" { value = aws_instance.nova.public_ip }
-output "ssh_command" { value = "ssh ubuntu@${aws_instance.nova.public_ip}" }
+output "public_ip" {
+  value = aws_instance.nova.public_ip
+}
+
+output "ssh_command" {
+  value = "ssh ubuntu@${aws_instance.nova.public_ip}"
+}
