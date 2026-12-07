@@ -3,6 +3,10 @@ on:
   push: {branches: [main]}
 permissions: {contents: read}
 jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Docker Hub publishing is intentionally optional; CI remains the release gate."
   build:
     runs-on: ubuntu-latest
     if: ${{ secrets.DOCKERHUB_USERNAME != '' }}
