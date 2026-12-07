@@ -18,6 +18,7 @@ API_UP = Gauge("nova_api_up", "Whether the NOVA API process is available")
 API_UPTIME = Gauge("nova_api_uptime_seconds", "NOVA API process uptime")
 ACTIVE_INCIDENTS = Gauge("nova_active_incidents", "Number of unresolved incidents")
 RECOVERIES = Counter("nova_recoveries_total", "Completed incident recoveries", ["service"])
+RECOVERY_RECORDS = Gauge("nova_recovery_records", "Persisted resolved incidents")
 RECOVERY_DURATION = Gauge("nova_last_recovery_duration_seconds", "Most recent recovery duration", ["service"])
 DEPLOYMENTS = Counter("nova_deployments_total", "Deployment records created", ["status"])
 EXPERIMENTS = Counter("nova_experiments_total", "Completed ChaosLab experiments", ["status"])
@@ -62,10 +63,17 @@ def metrics_endpoint():
     with Session(engine) as db:
         deployment_counts: dict[str, int] = {}
         experiment_counts: dict[str, int] = {}
+        incidents = list(db.scalars(select(Incident)))
         for record in db.scalars(select(Deployment)):
             deployment_counts[record.status] = deployment_counts.get(record.status, 0) + 1
         for experiment in db.scalars(select(Experiment)):
             experiment_counts[experiment.status] = experiment_counts.get(experiment.status, 0) + 1
+    resolved_incidents = [incident for incident in incidents if incident.status == "resolved"]
+    ACTIVE_INCIDENTS.set(sum(incident.status == "open" for incident in incidents))
+    RECOVERY_RECORDS.set(len(resolved_incidents))
+    latest_recovery = max(resolved_incidents, key=lambda incident: incident.recovered_at or incident.detected_at, default=None)
+    if latest_recovery and latest_recovery.recovery_duration_ms is not None:
+        RECOVERY_DURATION.labels(latest_recovery.service).set(latest_recovery.recovery_duration_ms / 1000)
     for status, count in deployment_counts.items():
         DEPLOYMENT_RECORDS.labels(status).set(count)
     for status, count in experiment_counts.items():
