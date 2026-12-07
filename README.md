@@ -98,7 +98,7 @@ flowchart LR
 
 <div align="center">
 
-<img src="docs/assets/nova-command-center.png" width="100%" alt="Live NOVA command center showing service health, request telemetry, incidents, and recovery status"/>
+![Live NOVA command center showing service health, request telemetry, incidents, and recovery status](docs/assets/nova-command-center.png)
 
 <br/><br/>
 
