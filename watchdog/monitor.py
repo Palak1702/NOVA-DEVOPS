@@ -28,7 +28,7 @@ def report(payload):
 def healthy(service):
     try:
         c = client.containers.get(TARGET_CONTAINER)
-        return c.status == "running" and c.attrs["State"].get("Health", {}).get("Status", "healthy") in {"healthy", "starting"}
+        return c.status == "running" and c.attrs["State"].get("Health", {}).get("Status") == "healthy"
     except docker.errors.DockerException as exc:
         logging.error("cannot inspect %s: %s", TARGET_CONTAINER, exc)
         return False

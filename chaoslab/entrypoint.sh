@@ -14,8 +14,8 @@ usermod -aG "$socket_group" chaoslab
 
 # Keep the socket-capable entrypoint narrowly scoped: ChaosLab accepts only
 # its single, documented, reversible experiment action.
-if [ "$#" -ne 1 ] || [ "$1" != "stop_demo" ]; then
-  echo "Usage: chaoslab stop_demo" >&2
+if [ "$#" -ne 1 ] || { [ "$1" != "stop_demo" ] && [ "$1" != "error_burst" ]; }; then
+  echo "Usage: chaoslab {stop_demo|error_burst}" >&2
   exit 64
 fi
 exec su -s /bin/sh chaoslab -c 'exec python /app/runner.py stop_demo'

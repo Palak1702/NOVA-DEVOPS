@@ -1,4 +1,4 @@
-.PHONY: up down logs test health chaos
+.PHONY: up down logs test health chaos chaos-error
 up:
 	docker compose up --build -d
 down:
@@ -11,3 +11,5 @@ health:
 	./scripts/health-check.sh
 chaos:
 	CHAOSLAB_ENABLED=true docker compose --profile chaos run --rm -e CHAOSLAB_ENABLED=true chaoslab stop_demo
+chaos-error:
+	CHAOSLAB_ENABLED=true docker compose --profile chaos run --rm -e CHAOSLAB_ENABLED=true chaoslab error_burst

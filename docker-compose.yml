@@ -24,6 +24,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nova:change-me-locally@postgres:5432/nova}
       # Used only by the documented rollback demonstration. Keep false in normal use.
       NOVA_FAIL_HEALTH: ${NOVA_FAIL_HEALTH:-false}
+      # Shared only by the private ChaosLab profile for its bounded HTTP error demo.
+      CHAOSLAB_TOKEN: ${CHAOSLAB_TOKEN:-local-chaos-token-change-me}
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
@@ -64,6 +66,7 @@ services:
     environment:
       CHAOSLAB_ENABLED: "false"
       API_URL: http://api:8000
+      CHAOSLAB_TOKEN: ${CHAOSLAB_TOKEN:-local-chaos-token-change-me}
       TARGET_CONTAINER: nova-demo-app-1
       # Covers watchdog cooldown + failure threshold + health-check warm-up.
       CHAOS_RECOVERY_TIMEOUT_SECONDS: "120"
@@ -77,14 +80,23 @@ services:
     image: prom/prometheus:v2.54.1
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     ports: ["127.0.0.1:9090:9090"]
+    networks: [internal]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    ports: ["127.0.0.1:9093:9093"]
     networks: [internal]
 
   grafana:
     image: grafana/grafana:11.2.0
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-nova-local-change-this-password}
       # NOVA is a local dashboard; this allows its Observability tab to render Grafana in an iframe.
       GF_SECURITY_ALLOW_EMBEDDING: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
@@ -92,7 +104,7 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["127.0.0.1:3001:3000"]
-    depends_on: [prometheus]
+    depends_on: [prometheus, alertmanager]
     networks: [internal]
 
   frontend:

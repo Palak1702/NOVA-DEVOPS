@@ -1,0 +1,12 @@
+groups:
+  - name: nova-slo
+    rules:
+      - alert: NOVAAvailabilityBurn
+        expr: sum(rate(nova_http_requests_total{status=~"5.."}[2m])) / clamp_min(sum(rate(nova_http_requests_total[2m])), 0.001) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          service: nova-api
+        annotations:
+          summary: "NOVA API availability burn is above 5%"
+          description: "More than 5% of observed NOVA API requests have returned 5xx for two minutes. Inspect the Grafana reliability dashboard and incident records."

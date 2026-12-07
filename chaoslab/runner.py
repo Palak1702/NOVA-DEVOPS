@@ -11,6 +11,7 @@ TARGET_CONTAINER = os.getenv("TARGET_CONTAINER", "nova-demo-app-1")
 # This must cover watchdog cooldown (60s by default), consecutive failed
 # probes, restart time, and the target health-check warm-up.
 RECOVERY_TIMEOUT_SECONDS = int(os.getenv("CHAOS_RECOVERY_TIMEOUT_SECONDS", "120"))
+CHAOSLAB_TOKEN = os.getenv("CHAOSLAB_TOKEN", "")
 
 def create_experiment():
     response = requests.post(
@@ -63,9 +64,41 @@ def stop_demo():
             pass
         raise RuntimeError(f"container-crash experiment failed: {exc}") from exc
 
+def error_burst():
+    if not CHAOSLAB_TOKEN:
+        raise RuntimeError("CHAOSLAB_TOKEN is required for the HTTP error-burst experiment")
+    experiment = requests.post(
+        f"{API_URL}/api/experiments",
+        json={"failure_type": "http_error_burst", "source": "chaoslab"},
+        timeout=10,
+    )
+    experiment.raise_for_status()
+    payload = experiment.json()
+    try:
+        for _ in range(5):
+            response = requests.get(
+                f"{API_URL}/api/chaos/error",
+                headers={"X-NOVA-CHAOS-TOKEN": CHAOSLAB_TOKEN},
+                timeout=10,
+            )
+            if response.status_code != 503:
+                raise RuntimeError(f"expected an injected 503, got {response.status_code}")
+        complete_experiment(
+            payload["id"],
+            "recovered",
+            "Injected five authorized API 503 responses; no containers or host resources were modified.",
+        )
+        print(f"Experiment {payload['id']}: injected five bounded API 503 responses.")
+    except (RuntimeError, requests.RequestException) as exc:
+        try:
+            complete_experiment(payload["id"], "failed", f"Error-burst experiment failed: {exc}")
+        except requests.RequestException:
+            pass
+        raise RuntimeError(f"HTTP error-burst experiment failed: {exc}") from exc
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] != "stop_demo":
-        raise SystemExit("Usage: python runner.py stop_demo")
+    if len(sys.argv) != 2 or sys.argv[1] not in {"stop_demo", "error_burst"}:
+        raise SystemExit("Usage: python runner.py {stop_demo|error_burst}")
     if os.getenv("CHAOSLAB_ENABLED") != "true":
         raise SystemExit("Set CHAOSLAB_ENABLED=true for an explicit local experiment.")
-    stop_demo()
+    {"stop_demo": stop_demo, "error_burst": error_burst}[sys.argv[1]]()

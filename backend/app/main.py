@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import os
 import time
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from sqlalchemy import select
@@ -25,6 +25,7 @@ EXPERIMENTS = Counter("nova_experiments_total", "Completed ChaosLab experiments"
 DEPLOYMENT_RECORDS = Gauge("nova_deployment_records", "Persisted deployment records", ["status"])
 EXPERIMENT_RECORDS = Gauge("nova_experiment_records", "Persisted ChaosLab experiments", ["status"])
 RECENT_REQUESTS: list[tuple[float, int]] = []
+CHAOSLAB_TOKEN = os.getenv("CHAOSLAB_TOKEN", "")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -55,6 +56,14 @@ def health():
     if os.getenv("NOVA_FAIL_HEALTH", "false").lower() == "true":
         raise HTTPException(503, "Health-check failure injected for rollback validation")
     return {"status": "healthy", "uptime_seconds": int(time.time() - STARTED)}
+
+@app.get("/api/chaos/error")
+def bounded_chaos_error(request: Request):
+    """Emit an explicitly authorized 503 for the isolated ChaosLab error-burst demo."""
+    supplied_token = request.headers.get("X-NOVA-CHAOS-TOKEN", "")
+    if not CHAOSLAB_TOKEN or supplied_token != CHAOSLAB_TOKEN:
+        raise HTTPException(403, "ChaosLab authorization required")
+    raise HTTPException(503, "Bounded ChaosLab error response injected")
 
 @app.get("/metrics")
 def metrics_endpoint():
@@ -162,13 +171,21 @@ def experiments(db: Session = Depends(get_db)):
 
 @app.post("/api/experiments")
 def create_experiment(payload: dict, db: Session = Depends(get_db)):
-    allowed = {"stop_demo", "cpu_stress", "network_latency", "database_disconnect"}
+    allowed = {"stop_demo", "http_error_burst", "cpu_stress", "network_latency", "database_disconnect"}
     kind = payload.get("failure_type")
     if kind not in allowed: raise HTTPException(422, "unsupported or unsafe experiment")
     source = payload.get("source")
-    status = "running" if source == "chaoslab" and kind == "stop_demo" else "queued"
-    detail = "ChaosLab container-crash experiment is running." if status == "running" else "Experiment is queued; only the container-crash runner is implemented."
-    experiment = Experiment(failure_type=kind, target="demo-app", status=status, detail=detail)
+    implemented = {"stop_demo", "http_error_burst"}
+    status = "running" if source == "chaoslab" and kind in implemented else "queued"
+    detail = (
+        "ChaosLab container-crash experiment is running."
+        if kind == "stop_demo" and status == "running"
+        else "ChaosLab bounded HTTP error-burst experiment is running."
+        if kind == "http_error_burst" and status == "running"
+        else "Experiment is queued; only bounded ChaosLab runners are implemented."
+    )
+    target = "api" if kind == "http_error_burst" else "demo-app"
+    experiment = Experiment(failure_type=kind, target=target, status=status, detail=detail)
     db.add(experiment); db.commit(); db.refresh(experiment); return experiment_view(experiment)
 
 @app.post("/api/experiments/{experiment_id}/complete")

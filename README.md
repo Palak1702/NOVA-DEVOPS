@@ -13,6 +13,7 @@
 ![Status](https://img.shields.io/badge/STATUS-LOCAL%20DEMO%20READY-E97961?style=for-the-badge&labelColor=171717)
 ![Recovery](https://img.shields.io/badge/RECOVERY-POLICY--LIMITED-6FC391?style=for-the-badge&labelColor=171717)
 ![Observability](https://img.shields.io/badge/OBSERVABILITY-PROMETHEUS%20%2B%20GRAFANA-8DA7E8?style=for-the-badge&labelColor=171717)
+[![CI](https://github.com/Palak1702/NOVA-DEVOPS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Palak1702/NOVA-DEVOPS/actions/workflows/ci.yml)
 
 ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Local%20stack-252525?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Control%20plane-252525?style=flat-square)
@@ -45,10 +46,11 @@ The platform intentionally uses an isolated Nginx `demo-app` as its only automat
 | 📡 **Prometheus telemetry** | FastAPI emits request counters, latency histograms, API uptime, incident, recovery, deployment, and experiment metrics. |
 | 📊 **Grafana reliability dashboard** | Provisioned dashboard for availability, error rate, request volume, P50/P95/P99 latency, incidents, recovery duration, deployment outcomes, and ChaosLab results. |
 | 🛡️ **Policy-limited watchdog** | Watches only `nova-demo-app-1`; uses failure thresholds and a cooldown before recovery is allowed. |
-| 🧪 **Bounded ChaosLab** | `make chaos` stops only the demo target, waits for watchdog recovery, and records a verified result. |
+| 🧪 **Bounded ChaosLab** | `make chaos` stops only the demo target; `make chaos-error` injects five authorized API 503 responses. Both record evidence without host-level stress. |
 | 🔄 **Versioned local rollback** | Rebuilds the API as a local image tag, health-checks it, records the result, and restores the last verified version on failure. |
 | 🏗️ **Terraform baseline** | Includes a small, reviewable EC2/security-group plan and a read-only Infrastructure-as-Code view in NOVA. |
-| 🔐 **Security-aware defaults** | Monitoring ports are loopback-only, sign-up is disabled in Grafana, recovery is allowlisted, and secrets remain outside Git. |
+| 🚨 **SLO alerting** | Prometheus evaluates a two-minute 5xx availability-burn alert and routes it to the local Alertmanager. |
+| 🔐 **Security-aware defaults** | Monitoring ports are loopback-only, sign-up is disabled in Grafana, recovery is allowlisted, and example credentials are non-default local-only values. |
 
 ## 🎬 The demo journey
 
@@ -94,6 +96,10 @@ flowchart LR
 - View API health, request traffic, latency percentiles, and recovery evidence in Grafana.
 - Run a good release followed by an intentionally unhealthy release to demonstrate automatic rollback.
 
+## 📈 Measured recovery evidence
+
+The live Grafana capture below records a **225 ms** recovery-duration sample after a controlled `demo-app` failure. This is an observed result from the local Docker Compose lab—not a production SLO or a universal MTTR claim. The watchdog now requires Docker's `healthy` state before marking recovery complete.
+
 ## 🖼️ A look inside
 
 <div align="center">
@@ -102,7 +108,7 @@ flowchart LR
 
 <br/><br/>
 
-<img src="docs/assets/nova-grafana-preview.svg" width="100%" alt="NOVA Grafana reliability dashboard with availability, errors, latency, and recovery metrics"/>
+![Live Grafana reliability dashboard showing availability, error rate, latency, experiment outcomes, recovery duration, and API target state](docs/assets/nova-grafana-live.jpg)
 
 </div>
 
@@ -117,6 +123,7 @@ flowchart TD
     API --> METRICS[/Prometheus metrics/]
     METRICS --> PROM[Prometheus]
     PROM --> GRAFANA[Grafana dashboard]
+    PROM --> ALERTS[Alertmanager]
     WATCHDOG[Private watchdog] --> DEMO[Isolated demo-app]
     WATCHDOG --> API
     CHAOS[ChaosLab runner] --> DEMO
@@ -187,8 +194,9 @@ Open these local services:
 | NOVA | http://localhost:8080 | Landing page and command center |
 | Grafana | http://localhost:3001 | Reliability dashboard |
 | Prometheus | http://localhost:9090 | Metrics query interface |
+| Alertmanager | http://localhost:9093 | Local alert routing and alert status |
 
-Grafana defaults to `admin` / `admin` unless `GRAFANA_ADMIN_PASSWORD` is set in `.env`.
+Grafana uses username `admin` and the `GRAFANA_ADMIN_PASSWORD` value from `.env`. The checked-in example supplies a non-default local-only value; change it before sharing your environment file.
 
 ### Run the recovery demonstration
 
@@ -202,6 +210,14 @@ Expected watchdog evidence:
 ```text
 WARNING recovered allowlisted service demo-app
 ```
+
+### Run the bounded HTTP error experiment
+
+```bash
+sudo make chaos-error
+```
+
+This runner sends exactly five token-authorized 503 requests to a dedicated API endpoint. It does not stop containers, consume host resources, or open the Docker socket to the API.
 
 ### Run the rollback demonstration
 
@@ -232,9 +248,15 @@ pytest -q
 # Compose configuration
 cd ..
 docker compose config -q
+
+# Terraform static checks (no cloud account or apply required)
+cd infrastructure/terraform
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate
 ```
 
-The repository also includes GitHub Actions workflows for application tests, builds, secret scanning, dependency scanning, Python static analysis, and container vulnerability scanning.
+The CI workflow runs backend tests, a frontend production build, and Terraform formatting/validation. Separate workflows provide secret scanning, dependency scanning, Python static analysis, and container vulnerability scanning. The CI badge at the top links to the latest workflow history.
 
 ## 📂 Project structure
 
@@ -249,7 +271,7 @@ NOVA-DEVOPS/
 ├── docs/                          # Demo and rollback runbooks
 ├── frontend/                      # React landing page and NOVA command center
 ├── infrastructure/terraform/      # Reviewable AWS Terraform baseline
-├── monitoring/                    # Prometheus and provisioned Grafana dashboard
+├── monitoring/                    # Prometheus rules, Alertmanager, and provisioned Grafana dashboard
 ├── nginx/                         # Local reverse-proxy configuration
 ├── scripts/                       # Health check, deployment, and rollback scripts
 ├── watchdog/                      # Allowlisted recovery worker
