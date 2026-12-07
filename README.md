@@ -98,7 +98,7 @@ flowchart LR
 
 <div align="center">
 
-<img src="docs/assets/nova-dashboard-preview.svg" width="100%" alt="NOVA command center Terraform view"/>
+<img src="docs/assets/nova-command-center.png" width="100%" alt="Live NOVA command center showing service health, request telemetry, incidents, and recovery status"/>
 
 <br/><br/>
 
@@ -106,7 +106,7 @@ flowchart LR
 
 </div>
 
-<sub>These project visual previews represent NOVA's local command center and provisioned Grafana dashboard. Replace them with live screenshots after starting the complete Compose stack for your final portfolio submission.</sub>
+<sub>The command-center image is captured from the live local NOVA stack. The Grafana visual documents the provisioned reliability dashboard and its availability, error-rate, latency, deployment, and ChaosLab panels.</sub>
 
 ## 🧩 How it works
 
