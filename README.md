@@ -98,7 +98,7 @@ flowchart LR
 
 <div align="center">
 
-![Live NOVA command center showing service health, request telemetry, incidents, and recovery status](docs/assets/nova-command-center.png)
+![Live NOVA command center showing service health, request telemetry, incidents, and recovery status](docs/assets/nova-command-center.jpg)
 
 <br/><br/>
 
