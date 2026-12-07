@@ -106,8 +106,6 @@ flowchart LR
 
 </div>
 
-<sub>The command-center image is captured from the live local NOVA stack. The Grafana visual documents the provisioned reliability dashboard and its availability, error-rate, latency, deployment, and ChaosLab panels.</sub>
-
 ## 🧩 How it works
 
 ```mermaid
